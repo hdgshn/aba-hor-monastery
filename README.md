@@ -4,7 +4,7 @@
 
 المرحلة أ: الواجهة الكاملة (بدون قاعدة بيانات). Phase A: the complete front end.
 
-- الموقع / Live site: https://hdgshn.github.io/aba-hor-monastery/index.html
+- الموقع / Live site: https://hdgshn.github.io/aba-hor-monastery/
 - العربية هي اللغة الافتراضية (RTL)، والإنجليزية كاملة (LTR)، مع وضع فاتح وداكن محفوظين.
 - 27 صفحة، وسبعة أدوار، وثماني صلاحيات مفصّلة.
 
@@ -84,6 +84,7 @@ python3 -m http.server 8000
   python3 build_single.py     # ينتج dist/index.html
   ```
 - عند تعديل المصدر: عدِّل ملفات `assets/` في الحزمة، ثم أعد التوليد، ثم استبدل `index.html` بالناتج.
+- المرحلة ب: الملف `supabase/phase-b-setup.sql` يحتوي المخطط كاملًا وإنشاء حساب المالك في لصقة واحدة (عدِّل رقم هاتف المالك واسمه في نهايته قبل التشغيل).
 
 
 ## المرحلة التالية (ب)
