@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light" data-lang="ar">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0F1E33">
+  <title>دير القديس العظيم أبا هور البهجوري</title>
+  <meta name="description" content="المنصة الإلكترونية الرسمية لدير القديس العظيم أبا هور البهجوري — مدارس الأحد، الخدام، الحضور، المكتبة الروحية، والتقارير.">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/pages.css">
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="a11y.skipToContent">تخطَّ إلى المحتوى</a>
+
+  <div id="boot" class="boot" role="status" aria-live="polite">
+    <div class="boot__mark" aria-hidden="true"></div>
+    <p class="boot__text" data-i18n="app.loading">جارٍ التحميل…</p>
+  </div>
+
+  <noscript>
+    <div class="noscript">
+      <p data-i18n="app.noJs">هذا الموقع يحتاج إلى تشغيل JavaScript في المتصفح.</p>
+    </div>
+  </noscript>
+
+  <div id="app" class="app" hidden>
+    <header class="topbar" id="topbar">
+      <button class="icon-btn topbar__menu" id="menuToggle" type="button"
+              aria-controls="sidebar" aria-expanded="false" data-i18n-aria-label="nav.openMenu" aria-label="فتح القائمة">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+
+      <a class="brand" href="#/home" id="brandLink">
+        <img class="brand__logo" src="assets/img/logo.svg" alt="" width="44" height="44" aria-hidden="true">
+        <span class="brand__text">
+          <span class="brand__name" data-i18n="site.name">دير القديس العظيم أبا هور البهجوري</span>
+          <span class="brand__tag" data-i18n="site.tagline">المنصة الإلكترونية الرسمية</span>
+        </span>
+      </a>
+
+      <div class="topbar__actions">
+        <button class="icon-btn" id="quickSearchBtn" type="button"
+                data-i18n-aria-label="nav.quickSearch" aria-label="بحث سريع" title="بحث سريع (Ctrl+K)">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M16 16l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+
+        <button class="pill-btn" id="langToggle" type="button" aria-live="polite">
+          <span class="pill-btn__label" data-i18n="nav.langSwitch">English</span>
+        </button>
+
+        <button class="icon-btn" id="themeToggle" type="button"
+                data-i18n-aria-label="nav.toggleTheme" aria-label="تبديل الوضع الليلي">
+          <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.2v2.1M12 18.7v2.1M3.2 12h2.1M18.7 12h2.1M5.9 5.9l1.5 1.5M16.6 16.6l1.5 1.5M18.1 5.9l-1.5 1.5M7.4 16.6l-1.5 1.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        </button>
+
+        <a class="icon-btn notif" href="#/notifications" id="notifBtn"
+           data-i18n-aria-label="nav.notifications" aria-label="الإشعارات">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 9.6a5.5 5.5 0 0 1 11 0c0 4 1.4 5.4 1.4 5.4H5.1s1.4-1.4 1.4-5.4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 18.2a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <span class="notif__dot" id="notifDot" hidden aria-hidden="true"></span>
+        </a>
+
+        <div class="user-menu" id="userMenu">
+          <button class="user-menu__btn" id="userMenuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="userMenuPop">
+            <span class="avatar" id="userAvatar" aria-hidden="true">؟</span>
+            <span class="user-menu__meta">
+              <span class="user-menu__name" id="userName" data-i18n="nav.guest">زائر</span>
+              <span class="user-menu__role" id="userRole" data-i18n="role.guest">غير مسجَّل</span>
+            </span>
+            <svg class="user-menu__chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="user-menu__pop" id="userMenuPop" role="menu" hidden>
+            <a role="menuitem" href="#/profile" data-i18n="nav.profile">الملف الشخصي</a>
+            <a role="menuitem" href="#/settings" data-i18n="nav.settings">إعدادات اللغة والمظهر</a>
+            <a role="menuitem" href="#/confession" data-i18n="nav.confession">التذكير بالاعتراف</a>
+            <hr>
+            <a role="menuitem" href="#/login" id="menuLogin" data-i18n="nav.login">تسجيل الدخول</a>
+            <button role="menuitem" type="button" id="menuLogout" data-i18n="nav.logout" hidden>تسجيل الخروج</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <aside class="sidebar" id="sidebar" aria-label="القائمة الجانبية" data-i18n-aria-label="nav.sidebarLabel">
+      <nav class="sidebar__nav" id="sidebarNav" aria-label="التنقل الرئيسي" data-i18n-aria-label="nav.mainNav"></nav>
+      <div class="sidebar__foot">
+        <p class="sidebar__note" data-i18n="phase.notice">المرحلة أ: الواجهة الكاملة. المصادقة وقاعدة البيانات تُربَط في المرحلة ب.</p>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim" hidden></div>
+
+    <main class="main" id="main" tabindex="-1">
+      <div class="preview-banner" id="previewBanner" hidden role="status">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4.5l8.5 15h-17z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9.6v4.2M12 16.6v.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span id="previewBannerText"></span>
+        <button type="button" class="btn btn--ghost btn--sm" id="previewBannerExit" data-i18n="preview.exit">إنهاء المعاينة</button>
+      </div>
+      <div class="view" id="view"></div>
+      <footer class="footer" id="footer">
+        <div class="footer__inner">
+          <p class="footer__name" data-i18n="site.name">دير القديس العظيم أبا هور البهجوري</p>
+          <p class="footer__meta"><span data-i18n="footer.rights">جميع الحقوق محفوظة</span> · <span id="footerYear">2026</span></p>
+          <p class="footer__note" data-i18n="footer.phaseNote">نسخة المرحلة أ — الواجهة الكاملة بدون قاعدة بيانات.</p>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <div id="toasts" class="toasts" role="region" aria-live="polite" aria-atomic="false" aria-label="رسائل النظام"></div>
+  <div id="modalRoot"></div>
+
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>
