@@ -4,7 +4,7 @@
 
 المرحلة أ: الواجهة الكاملة (بدون قاعدة بيانات). Phase A: the complete front end.
 
-- الموقع / Live site: https://hdgshn.github.io/aba-hor-monastery/
+- الموقع / Live site: https://hdgshn.github.io/aba-hor-monastery/index.html
 - العربية هي اللغة الافتراضية (RTL)، والإنجليزية كاملة (LTR)، مع وضع فاتح وداكن محفوظين.
 - 27 صفحة، وسبعة أدوار، وثماني صلاحيات مفصّلة.
 
@@ -75,6 +75,16 @@ python3 -m http.server 8000
 ```
 
 لا يحتاج الموقع إلى أي بناء (no build step) ولا إلى أي حزمة خارجية.
+
+## كيف يُنشَر الموقع (Deployment)
+
+- `index.html` في جذر المستودع هو **نسخة مبنية** من المصدر: كل ملفات CSS وJS والصور مضمَّنة داخله في ملف واحد، لأن استضافة GitHub Pages هنا تعمل من الفرع `main` بلا خطوات بناء. لا تُعدِّل هذا الملف يدويًا.
+- المصدر الكامل المنظَّم (35 ملفًا: `assets/css`, `assets/js/core`, `assets/js/pages`, `assets/img`, `supabase`) موجود في `site.zip` في جذر المستودع، ويُعاد توليد الملف الواحد بالأمر:
+  ```bash
+  python3 build_single.py     # ينتج dist/index.html
+  ```
+- عند تعديل المصدر: عدِّل ملفات `assets/` في الحزمة، ثم أعد التوليد، ثم استبدل `index.html` بالناتج.
+
 
 ## المرحلة التالية (ب)
 
