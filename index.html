@@ -6916,6 +6916,7 @@ __mods['assets/js/pages/workspace.js'] = function (__exports) {
 const { t, num, date, dateTime } = __req('assets/js/core/i18n.js');
 const { store } = __req('assets/js/core/store.js');
 const { auth } = __req('assets/js/core/auth-adapter.js');
+const { stageLabel } = __req('assets/js/pages/auth.js');
 const { data } = __req('assets/js/core/data-adapter.js');
 const { can, PERMISSION, ROLE } = __req('assets/js/core/permissions.js');
 const { el, icon, pageHead, card, emptyState, statCard, stubNote, toast, badge, field, validateForm, validators, barChart, donutChart } = __req('assets/js/core/ui.js');
@@ -6937,7 +6938,7 @@ async function renderPersonalDashboard(user) {
   const verse = (verseResult.rows || [])[0] || null;
   const occasions = (occasionResult.rows || []).slice(0, 4);
 
-  const stageLine = user.studyStage || user.grade || user.serviceStage || '';
+  const stageLine = [stageLabel(user.studyStage), user.grade ? stageLabel(user.grade) : ''].filter(Boolean).join(' · ');
 
   return el('div', { class: 'page stack' },
     el('div', { class: 'dash-hero' },
@@ -7503,6 +7504,12 @@ const GRADE_LABELS = {
   }
 };
 
+/** Human label for a study-stage value ('primary', 'prep', ...). */
+function stageLabel(value) {
+  if (!value) return '';
+  return labels()[value] || value;
+}
+
 const GRADES_BY_STAGE = {
   primary: ['g1', 'g2', 'g3', 'g4', 'g5', 'g6'],
   prep: ['p1', 'p2', 'p3'],
@@ -7882,6 +7889,7 @@ async function renderRecover() {
   );
 }
 
+__exports.stageLabel = stageLabel;
 __exports.openRolePreview = openRolePreview;
 __exports.renderLogin = renderLogin;
 __exports.renderRegister = renderRegister;
