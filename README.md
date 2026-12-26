@@ -1,6 +1,6 @@
-# دير القديس العظيم أبا هور البهجوري — المنصة الإلكترونية
+# دير القديس العظيم أباهور البهجوري — المنصة الإلكترونية
 
-**Monastery of Saint Aba Hor El-Bahgouri — service management platform**
+**Monastery of Saint Abahor El-Bahgouri — service management platform**
 
 المرحلة أ: الواجهة الكاملة (بدون قاعدة بيانات). Phase A: the complete front end.
 
