@@ -1248,6 +1248,8 @@ __mods['assets/js/app.js'] = function (__exports) {
 const { store } = __req('assets/js/core/store.js');
 const { t, setLang, applyStatic, num } = __req('assets/js/core/i18n.js');
 const { auth } = __req('assets/js/core/auth-adapter.js');
+const { isConfigured } = __req('assets/js/core/supabase-config.js');
+const { probe } = __req('assets/js/core/supabase-client.js');
 const { canAccessPage } = __req('assets/js/core/permissions.js');
 const { PAGES, NAV_GROUPS, pageById, pageTitle } = __req('assets/js/pages/registry.js');
 const { initRouter, render: renderRoute, navigate, parseRoute } = __req('assets/js/core/router.js');
@@ -1335,6 +1337,30 @@ function paintIdentity() {
     dom.previewBanner.hidden = true;
   }
   dom.notifDot.hidden = store.unreadNotifications === 0;
+}
+
+/* ---------------------------- Database status ---------------------------- */
+function statusBanner(state, extraKey) {
+  const existing = document.getElementById('dbStatus');
+  if (existing) existing.remove();
+  const key = extraKey || (state === 'schema_missing' ? 'db.bannerSchema'
+    : state === 'unconfigured' ? 'db.bannerUnconfigured'
+      : state === 'offline' ? 'db.bannerOffline'
+        : state === 'unauthorized' ? 'db.bannerUnauthorized' : null);
+  if (!key) return;
+  const banner = el('div', { class: 'alert alert--warn', id: 'dbStatus', role: 'status', style: { marginBottom: '1rem' } },
+    el('span', { html: icon('info') }),
+    el('p', { style: { margin: 0 }, text: t(key) })
+  );
+  const view = document.getElementById('view');
+  if (view && view.parentNode) view.parentNode.insertBefore(banner, view);
+}
+
+async function refreshDatabaseStatus() {
+  if (!isConfigured()) { statusBanner('unconfigured'); return 'unconfigured'; }
+  const state = await probe();
+  statusBanner(state);
+  return state;
 }
 
 /* ------------------------------ Quick search ------------------------------ */
@@ -1503,6 +1529,16 @@ async function boot() {
     if (reason === 'session') { buildNav(); paintIdentity(); }
     if (reason === 'unread') { buildNav(); paintIdentity(); }
   });
+
+  refreshDatabaseStatus();
+  if (isConfigured()) {
+    try {
+      const restored = await auth.restoreSession();
+      if (restored) { buildNav(); paintIdentity(); }
+    } catch (error) {
+      if (error && error.code === 'profile_missing') statusBanner('ready', 'auth.errProfile');
+    }
+  }
 
   await initRouter({
     mount: dom.view,
@@ -3204,6 +3240,24 @@ const __default__ = {
   'confirm.logoutBody': 'Sign out on this device?',
   'common.notFound': 'Page not found',
   'common.backHome': 'Back to home',
+
+  'auth.errInvalid': 'The phone number or password is incorrect.',
+  'auth.errAlready': 'This number is already registered. Try signing in or recovering the account.',
+  'auth.errWeak': 'That password is too weak: use at least 8 characters with a letter and a number.',
+  'auth.errSchema': 'The database is not initialised yet. Run supabase/phase-b-setup.sql in the Supabase SQL editor, then try again.',
+  'auth.errOffline': 'The database cannot be reached right now. Check the connection and try again.',
+  'auth.errProfile': 'The account exists but its profile is incomplete. Contact the monastery administration.',
+  'auth.errConfirm': 'The project still requires email confirmation, and the synthetic address cannot receive mail. Turn off Confirm email in Supabase (Authentication > Providers > Email).',
+  'auth.errSuspended': 'This account is suspended. Contact the monastery administration.',
+  'auth.errNotConfigured': 'The database is not configured yet.',
+  'auth.errGeneric': 'That did not go through. Please try again.',
+  'auth.okSignedIn': 'Signed in.',
+  'auth.okRegistered': 'Account created and signed in.',
+  'db.bannerSchema': 'The database is not initialised: its tables do not exist yet. Run supabase/phase-b-setup.sql in the Supabase SQL editor, then reload the page.',
+  'db.bannerUnconfigured': 'Interface only: no database is configured, so nothing is saved.',
+  'db.bannerOffline': 'The database cannot be reached right now. Pages are read-only.',
+  'db.bannerUnauthorized': 'The project key was rejected. Check supabase-config.js.',
+  'db.bannerLive': 'Connected to the database.',
 };
 
 __exports.default = __default__;
@@ -4041,6 +4095,24 @@ const __default__ = {
   'confirm.logoutBody': 'هل تريد تسجيل الخروج من هذا الجهاز؟',
   'common.notFound': 'الصفحة غير موجودة',
   'common.backHome': 'العودة إلى الرئيسية',
+
+  'auth.errInvalid': 'رقم الهاتف أو كلمة المرور غير صحيحة.',
+  'auth.errAlready': 'هذا الرقم مسجَّل بالفعل. جرّب تسجيل الدخول أو استعادة الحساب.',
+  'auth.errWeak': 'كلمة المرور ضعيفة: 8 أحرف على الأقل مع حرف ورقم.',
+  'auth.errSchema': 'قاعدة البيانات لم تُهيَّأ بعد. شغِّل ملف الإعداد supabase/phase-b-setup.sql من محرر SQL في Supabase ثم أعد المحاولة.',
+  'auth.errOffline': 'تعذّر الوصول إلى قاعدة البيانات الآن. تحقّق من الاتصال وحاول مرة أخرى.',
+  'auth.errProfile': 'الحساب موجود لكن ملفه الشخصي غير مكتمل. تواصل مع إدارة الدير.',
+  'auth.errConfirm': 'المشروع يطلب تأكيد البريد، والبريد المستخدم رمزي لا يستقبل رسائل. عطِّل Confirm email من Authentication إلى Providers إلى Email في Supabase.',
+  'auth.errSuspended': 'هذا الحساب موقوف. تواصل مع إدارة الدير.',
+  'auth.errNotConfigured': 'لم تُضبط قاعدة البيانات بعد.',
+  'auth.errGeneric': 'تعذّر إتمام العملية. حاول مرة أخرى.',
+  'auth.okSignedIn': 'تم تسجيل الدخول.',
+  'auth.okRegistered': 'تم إنشاء الحساب وتسجيل الدخول.',
+  'db.bannerSchema': 'قاعدة البيانات غير مهيَّأة: الجداول غير موجودة بعد. شغِّل ملف supabase/phase-b-setup.sql في محرر SQL بمشروع Supabase، ثم أعد تحميل الصفحة.',
+  'db.bannerUnconfigured': 'وضع الواجهة فقط: لم تُضبط قاعدة البيانات، ولن تُحفظ أي بيانات.',
+  'db.bannerOffline': 'تعذّر الوصول إلى قاعدة البيانات الآن. الصفحات تعمل للعرض فقط.',
+  'db.bannerUnauthorized': 'مفتاح المشروع غير مقبول. تحقّق من supabase-config.js.',
+  'db.bannerLive': 'متصل بقاعدة البيانات.',
 };
 
 __exports.default = __default__;
@@ -4716,89 +4788,321 @@ __exports.permissionLabelKey = permissionLabelKey;
 };
 __mods['assets/js/core/data-adapter.js'] = function (__exports) {
 /* ==========================================================================
-   data-adapter.js — THE PHASE A DATA STUB (replace in Phase B)
+   data-adapter.js — every read the interface performs, in one place
    --------------------------------------------------------------------------
-   Every page asks this module for data. In Phase A nothing is connected, so
-   each reader returns an empty result and sets `connected: false`. Pages use
-   that flag to show an empty state plus an honest note instead of inventing
-   records.
+   When Supabase is configured and the schema exists, these are real queries and
+   the RLS policies decide what each session may see. When it is not, each
+   reader returns { rows: [], connected: false, reason } and the page shows an
+   honest state instead of invented records.
 
-   PHASE B CONTRACT
-   Each function below maps to one Supabase query with RLS doing the scoping:
-     stages()            -> select * from stages order by sort_order
-     classes()           -> select * from classes where stage_id = any(allowed)
-     servants()          -> select * from profiles where role = 'servant'
-     students()          -> select * from profiles where role = 'student'
-     parents()           -> select * from profiles where role = 'parent'
-     news()              -> select * from posts where status = 'published'
-     occasions()         -> select * from occasions
-     verseToday()        -> select * from verses where day = current_date
-     meetings(kind)      -> select * from meetings where kind = $1
-     attendance(kind)    -> select * from attendance where meeting_id = $1
-     notifications()     -> select * from notifications where user_id = auth.uid()
-     library()           -> select * from library_items
-     competitions()      -> select * from competitions
-     activityLog()       -> select * from activity_log (RLS: owner/priest/granted)
-     dashboardStats()    -> select * from v_dashboard_stats
-   Never send a role or a stage filter from the client and trust it: the policy
-   is the authority.
+   reason: 'unconfigured' | 'schema_missing' | 'unauthorized' | 'offline' | 'error'
    ========================================================================== */
 
-const DATA_MODE = 'stub';
-const connected = false;
+const { isConfigured } = __req('assets/js/core/supabase-config.js');
+const { rest, probe, classify, DB_STATE } = __req('assets/js/core/supabase-client.js');
 
-function empty() {
-  return { rows: [], connected: false, source: 'stub' };
+async function ready() {
+  if (!isConfigured()) return DB_STATE.unconfigured;
+  return probe();
 }
 
+function emptyResult(reason, extra = {}) {
+  return { rows: [], connected: false, source: 'supabase', reason, ...extra };
+}
+
+async function run(table, work) {
+  const state = await ready();
+  if (state === DB_STATE.unconfigured) return emptyResult('unconfigured');
+  if (state === DB_STATE.schema_missing) return emptyResult('schema_missing');
+  if (state === DB_STATE.offline) return emptyResult('offline');
+  if (state === DB_STATE.unauthorized) return emptyResult('unauthorized');
+  try {
+    const rows = await work();
+    return { rows: rows || [], connected: true, source: 'supabase', reason: null };
+  } catch (error) {
+    return emptyResult(classify(error) === 'unknown' ? 'error' : classify(error), { error: error.message });
+  }
+}
+
+const initials = (name) => String(name || '').trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join('');
+
 const data = {
-  mode: DATA_MODE,
-  connected,
-
-  async stages() { return empty(); },
-  async classes() { return empty(); },
-  async servants() { return empty(); },
-  async students() { return empty(); },
-  async parents() { return empty(); },
-  async news() { return empty(); },
-  async occasions() { return empty(); },
-  async verses() { return empty(); },
-  async verseToday() { return empty(); },
-  async meetings() { return empty(); },
-  async attendance() { return empty(); },
-  async notifications() { return empty(); },
-  async library() { return empty(); },
-  async competitions() { return empty(); },
-  async activityLog() { return empty(); },
-  async supervisors() { return empty(); },
-  async contactMessages() { return empty(); },
-
-  async dashboardStats() {
-    return {
-      connected: false,
-      source: 'stub',
-      stats: {
-        users: null, servants: null, students: null, parents: null, stages: null,
-        presentToday: null, absentToday: null, lateToday: null
-      },
-      attendanceByStage: [],
-      servantsMeetings: []
-    };
+  get mode() {
+    return isConfigured() ? 'supabase' : 'stub';
   },
 
-  /* Write paths — all throw until Phase B. Pages catch and show the notice. */
-  async create() { throw new Error('DATA_NOT_CONNECTED'); },
-  async update() { throw new Error('DATA_NOT_CONNECTED'); },
-  async remove() { throw new Error('DATA_NOT_CONNECTED'); }
+  async stages() {
+    return run('stages', async () => {
+      const rows = await rest.select('stages', { select: '*', order: 'sort_order.asc' });
+      return rows.map((row) => ({
+        id: row.id,
+        name: row.name_ar,
+        nameEn: row.name_en,
+        supervisorName: null,
+        classCount: null,
+        studentCount: null,
+        servantCount: null
+      }));
+    });
+  },
+
+  async classes() {
+    return run('classes', () => rest.select('classes', { select: '*' }));
+  },
+
+  async servants() {
+    return run('profiles', async () => {
+      const rows = await rest.select('profiles', {
+        select: '*', filters: { role: 'eq.servant' }, order: 'full_name.asc'
+      });
+      return rows.map((row) => ({
+        id: row.id,
+        name: row.full_name,
+        phone: row.phone,
+        serviceStage: row.service_stage,
+        studentsCount: null,
+        attendanceRate: null,
+        status: row.status
+      }));
+    });
+  },
+
+  async students() {
+    return run('profiles', async () => {
+      const rows = await rest.select('profiles', {
+        select: '*', filters: { role: 'eq.student' }, order: 'full_name.asc'
+      });
+      return rows.map((row) => ({
+        id: row.id,
+        name: row.full_name,
+        phone: row.phone,
+        stage: row.study_stage,
+        grade: row.grade,
+        parentName: null,
+        attendanceRate: null,
+        status: row.status
+      }));
+    });
+  },
+
+  async parents() {
+    return run('profiles', async () => {
+      const rows = await rest.select('profiles', {
+        select: '*', filters: { role: 'eq.parent' }, order: 'full_name.asc'
+      });
+      return rows.map((row) => ({
+        id: row.id,
+        name: row.full_name,
+        phone: row.phone,
+        childrenCount: null,
+        childrenNames: null,
+        status: row.status
+      }));
+    });
+  },
+
+  async news() {
+    return run('posts', async () => {
+      const rows = await rest.select('posts', {
+        select: '*', filters: { published: 'eq.true' }, order: 'created_at.desc', limit: 30
+      });
+      return rows.map((row) => ({
+        id: row.id,
+        title: row.title_ar,
+        excerpt: String(row.body_ar || '').slice(0, 180),
+        category: row.category,
+        publishedAt: row.created_at,
+        pinned: row.pinned
+      }));
+    });
+  },
+
+  async occasions() {
+    return run('occasions', async () => {
+      const rows = await rest.select('occasions', { select: '*', order: 'starts_at.asc' });
+      return rows.map((row) => ({
+        id: row.id,
+        title: row.title_ar,
+        startsAt: row.starts_at,
+        description: null,
+        place: row.place
+      }));
+    });
+  },
+
+  async verses() {
+    return run('verses', async () => {
+      const rows = await rest.select('verses', { select: '*', order: 'day.desc', limit: 30 });
+      return rows.map((row) => ({ id: row.id, day: row.day, text: row.text_ar, reference: row.reference }));
+    });
+  },
+
+  async verseToday() {
+    return run('verses', async () => {
+      const today = new Date().toISOString().slice(0, 10);
+      const rows = await rest.select('verses', { select: '*', filters: { day: `eq.${today}` }, limit: 1 });
+      return rows.map((row) => ({ text: row.text_ar, reference: row.reference }));
+    });
+  },
+
+  async meetings(kind) {
+    return run('meetings', async () => {
+      const rows = await rest.select('meetings', {
+        select: '*', filters: kind ? { kind: `eq.${kind}` } : {}, order: 'held_at.desc', limit: 20
+      });
+      return rows.map((row) => ({
+        id: row.id,
+        title: row.title,
+        date: row.held_at,
+        present: null,
+        total: null,
+        rate: null
+      }));
+    });
+  },
+
+  async attendance(meetingId) {
+    return run('attendance', () => rest.select('attendance', {
+      select: '*', filters: meetingId ? { meeting_id: `eq.${meetingId}` } : {}
+    }));
+  },
+
+  async notifications() {
+    return run('notifications', async () => {
+      const rows = await rest.select('notifications', { select: '*', order: 'created_at.desc', limit: 50 });
+      return rows.map((row) => ({
+        id: row.id,
+        title: row.title,
+        body: row.body,
+        type: row.type,
+        read: Boolean(row.read_at),
+        createdAt: row.created_at
+      }));
+    });
+  },
+
+  async library() {
+    return run('library_items', async () => {
+      const rows = await rest.select('library_items', { select: '*', order: 'created_at.desc' });
+      return rows.map((row) => ({
+        id: row.id,
+        title: row.title_ar,
+        category: row.category,
+        createdAt: row.created_at,
+        filePath: row.file_path,
+        externalUrl: row.external_url
+      }));
+    });
+  },
+
+  async competitions() {
+    return run('competitions', async () => {
+      const rows = await rest.select('competitions', { select: '*', order: 'starts_at.asc' });
+      return rows.map((row) => ({
+        id: row.id,
+        title: row.title_ar,
+        category: row.category,
+        stage: row.stage_id,
+        ageGroup: row.age_group,
+        startsAt: row.starts_at,
+        participants: null
+      }));
+    });
+  },
+
+  async supervisors() {
+    return run('profiles', async () => {
+      const rows = await rest.select('profiles', {
+        select: '*', filters: { role: 'eq.global_supervisor' }, order: 'full_name.asc'
+      });
+      return rows.map((row) => ({
+        id: row.id,
+        name: row.full_name,
+        phone: row.phone,
+        type: 'global_supervisor',
+        permissions: [],
+        createdAt: row.created_at,
+        status: row.status
+      }));
+    });
+  },
+
+  async activityLog() {
+    return run('activity_log', async () => {
+      const rows = await rest.select('activity_log', { select: '*', order: 'created_at.desc', limit: 200 });
+      return rows.map((row) => ({
+        id: row.id,
+        when: row.created_at,
+        actor: row.actor_name || '—',
+        action: row.action,
+        section: row.section,
+        details: row.details
+      }));
+    });
+  },
+
+  async dashboardStats() {
+    const state = await ready();
+    if (state !== DB_STATE.ready) {
+      return {
+        connected: false,
+        source: 'supabase',
+        reason: state,
+        stats: { users: null, servants: null, students: null, parents: null, stages: null, presentToday: null, absentToday: null, lateToday: null },
+        attendanceByStage: [],
+        servantsMeetings: []
+      };
+    }
+    try {
+      const rows = await rest.select('v_dashboard_stats', { select: '*' });
+      const row = (rows && rows[0]) || {};
+      return {
+        connected: true,
+        source: 'supabase',
+        stats: {
+          users: row.users,
+          servants: row.servants,
+          students: row.students,
+          parents: row.parents,
+          stages: row.stages,
+          presentToday: row.present_today,
+          absentToday: row.absent_today,
+          lateToday: row.late_today
+        },
+        attendanceByStage: [],
+        servantsMeetings: []
+      };
+    } catch (error) {
+      return {
+        connected: false,
+        source: 'supabase',
+        reason: classify(error),
+        stats: { users: null, servants: null, students: null, parents: null, stages: null, presentToday: null, absentToday: null, lateToday: null },
+        attendanceByStage: [],
+        servantsMeetings: []
+      };
+    }
+  },
+
+  async contactMessages() {
+    return emptyResult('unconfigured');
+  },
+
+  /* ------------------------------ write paths ---------------------------- */
+  async create(table, rows) {
+    return rest.insert(table, rows);
+  },
+  async update(table, filters, patch) {
+    return rest.update(table, filters, patch);
+  },
+  async remove(table, filters) {
+    return rest.remove(table, filters);
+  }
 };
 
-/* --------------------------------------------------------------------------
-   Illustrative preview roster (Phase A only).
-   Used solely by the attendance screens' "preview" toggle so the marking
-   interface can be inspected before the database exists. Names are obvious
-   placeholders (Student 1, Student 2 …), nothing is saved, and the toggle is
-   off by default. It is not sample data pretending to be real records.
-   -------------------------------------------------------------------------- */
+__exports.initials = initials;
+
+/* Illustrative roster for the attendance preview toggle (never saved). */
 function previewRoster(count = 8) {
   return Array.from({ length: count }, (_, index) => ({
     id: `preview-${index + 1}`,
@@ -4810,53 +5114,331 @@ function previewRoster(count = 8) {
 const __default__ = data;
 __exports.default = __default__;
 
-__exports.DATA_MODE = DATA_MODE;
-__exports.connected = connected;
 __exports.data = data;
 __exports.previewRoster = previewRoster;
 };
+__mods['assets/js/core/supabase-client.js'] = function (__exports) {
+/* ==========================================================================
+   supabase-client.js — a tiny Supabase client over fetch (no SDK, no build)
+   --------------------------------------------------------------------------
+   Only the pieces this platform needs: password auth with a persisted session,
+   and REST reads/writes scoped by the RLS policies in /supabase/schema.sql.
+   The publishable key is a public client credential; the database is protected
+   by row level security, never by hiding this key.
+   ========================================================================== */
+
+const { SUPABASE, isConfigured } = __req('assets/js/core/supabase-config.js');
+
+const SESSION_KEY = 'abahor.session';
+
+const DB_STATE = {
+  unconfigured: 'unconfigured',   // no url/key in supabase-config.js
+  unknown: 'unknown',             // not probed yet
+  ready: 'ready',                 // API reachable and the schema exists
+  schema_missing: 'schema_missing', // project reachable, tables not created yet
+  unauthorized: 'unauthorized',   // key rejected
+  offline: 'offline'              // network failure
+};
+
+class SupabaseError extends Error {
+  constructor(code, message, detail) {
+    super(message || code);
+    this.code = code;
+    this.detail = detail || null;
+  }
+}
+
+/* --------------------------------- session -------------------------------- */
+function readSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (_err) {
+    return null;
+  }
+}
+
+function writeSession(session) {
+  try {
+    if (!session) localStorage.removeItem(SESSION_KEY);
+    else localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  } catch (_err) { /* storage unavailable */ }
+}
+
+function headers(extra = {}, token = null) {
+  return {
+    apikey: SUPABASE.publishableKey,
+    Authorization: `Bearer ${token || SUPABASE.publishableKey}`,
+    'Content-Type': 'application/json',
+    ...extra
+  };
+}
+
+async function request(path, options = {}) {
+  if (!isConfigured()) throw new SupabaseError(DB_STATE.unconfigured, 'Supabase is not configured');
+  let response;
+  try {
+    response = await fetch(`${SUPABASE.url}${path}`, options);
+  } catch (error) {
+    throw new SupabaseError(DB_STATE.offline, 'Network unavailable', error);
+  }
+  const text = await response.text();
+  let body = null;
+  if (text) {
+    try { body = JSON.parse(text); } catch (_err) { body = { message: text }; }
+  }
+  if (!response.ok) {
+    const code = body && body.code ? body.code : `HTTP_${response.status}`;
+    throw new SupabaseError(code, (body && (body.msg || body.message)) || `HTTP ${response.status}`, body);
+  }
+  return body;
+}
+
+/* ---------------------------------- auth ---------------------------------- */
+const authApi = {
+  async signIn(email, password) {
+    const body = await request('/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify({ email, password })
+    });
+    const session = {
+      access_token: body.access_token,
+      refresh_token: body.refresh_token,
+      expires_at: Date.now() + (body.expires_in || 3600) * 1000,
+      user: body.user
+    };
+    writeSession(session);
+    return session;
+  },
+
+  async signUp(email, password, metadata) {
+    const body = await request('/auth/v1/signup', {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify({ email, password, data: metadata || {} })
+    });
+    if (body && body.access_token) {
+      const session = {
+        access_token: body.access_token,
+        refresh_token: body.refresh_token,
+        expires_at: Date.now() + (body.expires_in || 3600) * 1000,
+        user: body.user
+      };
+      writeSession(session);
+      return { session, needsConfirmation: false };
+    }
+    /* No session: the project still requires email confirmation. The synthetic
+       address cannot receive mail, so this must be switched off in Supabase. */
+    return { session: null, needsConfirmation: true, user: body && body.user };
+  },
+
+  async refresh() {
+    const current = readSession();
+    if (!current || !current.refresh_token) return null;
+    try {
+      const body = await request('/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({ refresh_token: current.refresh_token })
+      });
+      const session = {
+        access_token: body.access_token,
+        refresh_token: body.refresh_token,
+        expires_at: Date.now() + (body.expires_in || 3600) * 1000,
+        user: body.user
+      };
+      writeSession(session);
+      return session;
+    } catch (_err) {
+      writeSession(null);
+      return null;
+    }
+  },
+
+  async signOut() {
+    const current = readSession();
+    writeSession(null);
+    if (!current) return;
+    try {
+      await request('/auth/v1/logout', { method: 'POST', headers: headers({}, current.access_token) });
+    } catch (_err) { /* local session is already cleared */ }
+  },
+
+  session() {
+    return readSession();
+  },
+
+  /** Returns a usable access token, refreshing it when it is about to expire. */
+  async token() {
+    const current = readSession();
+    if (!current) return null;
+    if (current.expires_at && current.expires_at - 60000 > Date.now()) return current.access_token;
+    const refreshed = await this.refresh();
+    return refreshed ? refreshed.access_token : null;
+  }
+};
+
+/* ---------------------------------- rest ---------------------------------- */
+function queryString(params = {}) {
+  const search = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value === undefined || value === null || value === '') return;
+    search.set(key, value);
+  });
+  const text = search.toString();
+  return text ? `?${text}` : '';
+}
+
+const rest = {
+  async select(table, { select = '*', filters = {}, order = null, limit = null, single = false } = {}) {
+    const params = { select, ...filters };
+    if (order) params.order = order;
+    if (limit) params.limit = String(limit);
+    const token = await authApi.token();
+    const body = await request(`/rest/v1/${table}${queryString(params)}`, {
+      method: 'GET',
+      headers: headers(single ? { Accept: 'application/vnd.pgrst.object+json' } : {}, token)
+    });
+    return body;
+  },
+
+  async insert(table, rows) {
+    const token = await authApi.token();
+    return request(`/rest/v1/${table}`, {
+      method: 'POST',
+      headers: headers({ Prefer: 'return=representation' }, token),
+      body: JSON.stringify(Array.isArray(rows) ? rows : [rows])
+    });
+  },
+
+  async update(table, filters, patch) {
+    const token = await authApi.token();
+    return request(`/rest/v1/${table}${queryString(filters)}`, {
+      method: 'PATCH',
+      headers: headers({ Prefer: 'return=representation' }, token),
+      body: JSON.stringify(patch)
+    });
+  },
+
+  async remove(table, filters) {
+    const token = await authApi.token();
+    return request(`/rest/v1/${table}${queryString(filters)}`, {
+      method: 'DELETE',
+      headers: headers({ Prefer: 'return=representation' }, token)
+    });
+  }
+};
+
+/* ------------------------------ readiness probe --------------------------- */
+let probeResult = { state: isConfigured() ? DB_STATE.unknown : DB_STATE.unconfigured, at: 0 };
+
+/**
+ * Ask the project whether the schema exists yet. This is what lets the UI say
+ * "the database is not initialised" instead of failing or pretending.
+ */
+async function probe(force = false) {
+  if (!isConfigured()) {
+    probeResult = { state: DB_STATE.unconfigured, at: Date.now() };
+    return probeResult.state;
+  }
+  if (!force && probeResult.state !== DB_STATE.unknown && Date.now() - probeResult.at < 60000) {
+    return probeResult.state;
+  }
+  try {
+    await rest.select('profiles', { select: 'id', limit: 1 });
+    probeResult = { state: DB_STATE.ready, at: Date.now() };
+  } catch (error) {
+    let state = DB_STATE.offline;
+    if (error.code === 'PGRST205' || error.code === '42P01') state = DB_STATE.schema_missing;
+    else if (error.code === 'HTTP_401' || error.code === 'HTTP_403') state = DB_STATE.unauthorized;
+    else if (error.code === DB_STATE.offline) state = DB_STATE.offline;
+    else if (error.code === DB_STATE.unconfigured) state = DB_STATE.unconfigured;
+    probeResult = { state, at: Date.now() };
+  }
+  return probeResult.state;
+}
+
+function lastProbe() {
+  return probeResult.state;
+}
+
+function classify(error) {
+  if (!error) return 'unknown';
+  if (error.code === 'PGRST205' || error.code === '42P01') return DB_STATE.schema_missing;
+  if (error.code === 'invalid_credentials' || error.code === 'invalid_grant') return 'invalid_credentials';
+  if (error.code === 'user_already_exists' || error.code === 'email_exists') return 'already_registered';
+  if (error.code === 'weak_password') return 'weak_password';
+  if (error.code === 'PGRST301' || error.code === 'HTTP_401') return 'unauthorized';
+  if (error.code === '42501') return 'forbidden';
+  if (error.code === DB_STATE.offline) return DB_STATE.offline;
+  return 'unknown';
+}
+
+const __default__ = { authApi, rest, probe, classify, DB_STATE };
+__exports.default = __default__;
+
+__exports.DB_STATE = DB_STATE;
+__exports.SupabaseError = SupabaseError;
+__exports.authApi = authApi;
+__exports.rest = rest;
+__exports.probe = probe;
+__exports.lastProbe = lastProbe;
+__exports.classify = classify;
+};
+__mods['assets/js/core/supabase-config.js'] = function (__exports) {
+/* ==========================================================================
+   supabase-config.js — the one place the Supabase project is configured.
+   --------------------------------------------------------------------------
+   These two values are PUBLIC client credentials. They are meant to sit in a
+   browser bundle: the publishable/anon key only grants what the row level
+   security policies in /supabase/schema.sql allow. The service_role key must
+   NEVER appear here, in any other file under /assets, or in the repository.
+
+   Leave publishableKey empty to run the interface in its offline preview mode.
+   ========================================================================== */
+
+const SUPABASE = {
+  url: 'https://nansdfsbpxsgswbrodlt.supabase.co',
+  publishableKey: 'sb_publishable_QWFarPG6SRQbgNcjwvvK0w_d70K698M',
+  /* Set to false only to force the offline preview mode while testing UI. */
+  enabled: true
+};
+
+function isConfigured() {
+  return Boolean(SUPABASE.enabled && SUPABASE.url && SUPABASE.publishableKey);
+}
+
+const __default__ = SUPABASE;
+__exports.default = __default__;
+
+__exports.SUPABASE = SUPABASE;
+__exports.isConfigured = isConfigured;
+};
 __mods['assets/js/core/auth-adapter.js'] = function (__exports) {
 /* ==========================================================================
-   auth-adapter.js — THE PHASE A STUB (replace in Phase B)
+   auth-adapter.js — identity, wired to Supabase when it is configured
    --------------------------------------------------------------------------
-   WHAT THIS FILE IS
-   A clearly marked adapter that the whole interface talks to for identity.
-   In Phase A it does NOT authenticate anyone. It can:
-     · restore a cached display profile for the current visit
-     · build a read-only "preview" user so the interface can show how each
-       role's navigation and permissions differ
-   It cannot sign anyone in, and it never pretends to.
+   Three honest states, never a fake one:
+     · unconfigured  — no project URL/key: the interface runs in preview mode
+     · schema_missing — the project answers but the tables are not created yet
+     · live          — real sign-in, real session, real profile from the DB
 
-   WHAT PHASE B MUST IMPLEMENT (Supabase)
-   1. Sign-up: one account per phone number. Supabase auth needs an email, so
-      derive a deterministic synthetic address from the phone number:
-          phoneToAuthEmail('01012345678') -> 'p01012345678@users.abahor.invalid'
-      Using the phone digits makes duplicates impossible without an SMS
-      provider and with zero SMS cost. The real phone lives in public.profiles.
-   2. Sign-in: phone + password -> phoneToAuthEmail(phone) -> supabase.auth
-      .signInWithPassword. Sessions persist (persistSession: true,
-      autoRefreshToken: true) so nobody signs in on every visit.
-   3. Profile: read public.profiles (role, stage, grade, status) and
-      public.role_permissions for supervisors. NEVER trust a role sent by the
-      client.
-   4. Protection: the owner and priest rows are guarded by RLS policies and a
-      BEFORE UPDATE trigger; no client can delete, demote, or change their
-      credentials (see /supabase/schema.sql).
-   5. Session management: list supabase.auth sessions per device, revoke one.
-   6. Owner bootstrap: created once by a protected server procedure
-      (supabase/seed_owner.sql, run by the owner in the SQL editor), never by
-      choosing a role in the public registration form.
+   Phone numbers are the login identity. Supabase auth needs an email, so a
+   deterministic synthetic address is derived from the phone digits:
+       phoneToAuthEmail('01012345678') -> 'p01012345678@users.abahor.invalid'
+   Duplicates are impossible, no SMS provider is involved, and no message ever
+   costs money. The real phone lives in public.profiles.phone.
 
-   CONFIG
-   Only the public anon key and project URL belong in the front end.
-   The service-role key must never appear in any file under /assets.
+   The role NEVER comes from the client: it is read from the profiles row that
+   the RLS policies expose for this session.
    ========================================================================== */
 
 const { store } = __req('assets/js/core/store.js');
 const { ROLE, ROLE_DEFAULTS, permissionsFor } = __req('assets/js/core/permissions.js');
 const { t } = __req('assets/js/core/i18n.js');
-
-const AUTH_MODE = 'stub'; // becomes 'supabase' in Phase B
+const { isConfigured } = __req('assets/js/core/supabase-config.js');
+const { authApi, rest, probe, classify, DB_STATE } = __req('assets/js/core/supabase-client.js');
 
 class AuthError extends Error {
   constructor(code, message) {
@@ -4865,13 +5447,11 @@ class AuthError extends Error {
   }
 }
 
-/** Deterministic synthetic address for phone-based accounts (Phase B). */
 function phoneToAuthEmail(phone) {
   const digits = String(phone || '').replace(/\D/g, '');
   return `p${digits}@users.abahor.invalid`;
 }
 
-/** Build the read-only preview identity used by the Phase A role preview. */
 function buildPreviewUser(roleId, label) {
   if (!roleId || roleId === ROLE.guest) return null;
   return {
@@ -4889,10 +5469,31 @@ function buildPreviewUser(roleId, label) {
   };
 }
 
-const auth = {
-  mode: AUTH_MODE,
+function mapProfile(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    name: row.full_name,
+    phone: row.phone,
+    role: row.role,
+    status: row.status,
+    stageId: row.stage_id || null,
+    stageName: null,
+    grade: row.grade || null,
+    studyStage: row.study_stage || null,
+    serviceStage: row.service_stage || null,
+    permissions: Array.isArray(row.permissions) && row.permissions.length ? row.permissions : null,
+    isPreview: false,
+    createdAt: row.created_at || null
+  };
+}
 
-  /** The identity the interface should render right now. */
+const auth = {
+  get mode() {
+    return isConfigured() ? 'supabase' : 'preview';
+  },
+
+  /** The identity the interface renders right now. */
   currentUser() {
     if (store.previewRole) {
       return buildPreviewUser(store.previewRole, store.previewName || t(`role.${store.previewRole}`));
@@ -4913,37 +5514,158 @@ const auth = {
     return permissionsFor(this.currentUser());
   },
 
+  /** Ask the project whether the schema is in place. */
+  async checkDatabase(force = false) {
+    return probe(force);
+  },
+
   /**
-   * Phase A: sign-in is not connected. The caller must show the honest notice.
-   * Phase B: replace the body with supabase.auth.signInWithPassword.
+   * Load the signed-in profile from the database. Returns the user, or null
+   * when there is no session. Throws AuthError('profile_missing') when the
+   * auth account exists but has no profile row (an incomplete setup).
    */
-  async signIn() {
-    throw new AuthError(
-      'NOT_CONNECTED',
-      'Authentication is not connected yet. It is implemented in Phase B.'
-    );
+  async restoreSession() {
+    if (!isConfigured()) return null;
+    const session = authApi.session();
+    if (!session) return null;
+    const token = await authApi.token();
+    if (!token) return null;
+
+    const state = await probe();
+    if (state === DB_STATE.schema_missing) throw new AuthError('schema_missing');
+    if (state !== DB_STATE.ready) return null;
+
+    let rows;
+    try {
+      rows = await rest.select('profiles', { select: '*', filters: { id: `eq.${session.user.id}` }, limit: 1 });
+    } catch (error) {
+      throw new AuthError(classify(error), error.message);
+    }
+    if (!rows || !rows.length) throw new AuthError('profile_missing');
+
+    const user = mapProfile(rows[0]);
+    if (user && user.status === 'suspended') {
+      store.clearSession();
+      throw new AuthError('account_suspended');
+    }
+    if (user) {
+      const perms = await this.loadPermissions(user);
+      if (perms) user.permissions = perms;
+      store.setSession(user);
+    }
+    return user;
   },
 
-  /** Phase A: registration is not connected (no accounts are created). */
-  async signUp() {
-    throw new AuthError(
-      'NOT_CONNECTED',
-      'Registration needs the database. It is implemented in Phase B.'
-    );
+  async loadPermissions(user) {
+    if (!user || user.role !== ROLE.globalSupervisor) return null;
+    try {
+      const rows = await rest.select('supervisor_permissions', {
+        select: '*', filters: { profile_id: `eq.${user.id}` }, limit: 1
+      });
+      if (!rows || !rows.length) return null;
+      const row = rows[0];
+      const granted = [];
+      if (row.can_view) granted.push('view');
+      if (row.can_add) granted.push('add');
+      if (row.can_edit) granted.push('edit');
+      if (row.can_delete) granted.push('delete');
+      if (row.can_manage_accounts) granted.push('manage_accounts');
+      if (row.can_manage_supervisors) granted.push('manage_supervisors');
+      if (row.can_view_reports) granted.push('view_reports');
+      if (row.can_view_activity_log) granted.push('view_activity_log');
+      return granted;
+    } catch (_err) {
+      return null;
+    }
   },
 
-  async requestRecovery() {
-    throw new AuthError(
-      'NOT_CONNECTED',
-      'Account recovery needs the database and the monastery’s verification procedure (Phase B).'
-    );
+  /** Phone + password sign-in. Throws AuthError with a code the UI can explain. */
+  async signIn({ phone, password }) {
+    if (!isConfigured()) throw new AuthError('not_configured');
+    const state = await probe();
+    if (state === DB_STATE.schema_missing) throw new AuthError('schema_missing');
+
+    let session;
+    try {
+      session = await authApi.signIn(phoneToAuthEmail(phone), password);
+    } catch (error) {
+      throw new AuthError(classify(error), error.message);
+    }
+
+    let rows;
+    try {
+      rows = await rest.select('profiles', { select: '*', filters: { id: `eq.${session.user.id}` }, limit: 1 });
+    } catch (error) {
+      throw new AuthError(classify(error), error.message);
+    }
+    if (!rows || !rows.length) throw new AuthError('profile_missing');
+
+    const user = mapProfile(rows[0]);
+    if (user.status === 'suspended') {
+      await authApi.signOut();
+      throw new AuthError('account_suspended');
+    }
+    const perms = await this.loadPermissions(user);
+    if (perms) user.permissions = perms;
+    store.setSession(user);
+    return user;
   },
 
-  signOut() {
+  /**
+   * Registration. Creates the auth account with the synthetic address, then the
+   * profile row. The role is limited to student or servant — nobody can choose
+   * an administrative role from this form.
+   */
+  async signUp(payload) {
+    if (!isConfigured()) throw new AuthError('not_configured');
+    const state = await probe();
+    if (state === DB_STATE.schema_missing) throw new AuthError('schema_missing');
+
+    const email = phoneToAuthEmail(payload.phone);
+    let result;
+    try {
+      result = await authApi.signUp(email, payload.password, {
+        full_name: payload.name,
+        phone: payload.phone,
+        account_type: payload.type
+      });
+    } catch (error) {
+      throw new AuthError(classify(error), error.message);
+    }
+    if (result.needsConfirmation) throw new AuthError('confirmation_required');
+
+    const userId = result.session.user.id;
+    const profile = {
+      id: userId,
+      full_name: payload.name,
+      phone: payload.phone,
+      role: payload.type === 'servant' ? ROLE.servant : ROLE.student,
+      status: 'active',
+      study_stage: payload.type === 'student' ? (payload.studyStage || null) : null,
+      grade: payload.type === 'student' ? (payload.grade || null) : null,
+      service_stage: payload.type === 'servant' ? (payload.serviceStage || null) : null
+    };
+
+    try {
+      await rest.insert('profiles', [profile]);
+    } catch (error) {
+      /* The auth account exists but the profile did not save: say so instead of
+         pretending the registration completed. */
+      throw new AuthError('profile_not_saved', error.message);
+    }
+
+    const user = mapProfile(profile);
+    user.createdAt = new Date().toISOString();
+    store.setSession(user);
+    return user;
+  },
+
+  async signOut() {
+    if (isConfigured()) await authApi.signOut();
     store.clearSession();
   },
 
-  /** Phase A only — preview how a role sees the interface. */
+  /* ------------------------- preview (no account) ------------------------- */
   startPreview(roleId, label) {
     store.setPreviewRole(roleId);
     store.previewName = label || '';
@@ -4959,7 +5681,6 @@ const auth = {
 const __default__ = auth;
 __exports.default = __default__;
 
-__exports.AUTH_MODE = AUTH_MODE;
 __exports.AuthError = AuthError;
 __exports.phoneToAuthEmail = phoneToAuthEmail;
 __exports.buildPreviewUser = buildPreviewUser;
@@ -6619,6 +7340,31 @@ function serviceLabels() {
   return getLang() === 'en' ? SERVICE_STAGE_LABELS.en : SERVICE_STAGE_LABELS.ar;
 }
 
+
+/* Map adapter error codes to plain sentences the user can act on. */
+function authMessage(code) {
+  switch (code) {
+    case 'not_configured': return t('auth.errNotConfigured');
+    case 'schema_missing': return t('auth.errSchema');
+    case 'offline': return t('auth.errOffline');
+    case 'invalid_credentials': return t('auth.errInvalid');
+    case 'already_registered': return t('auth.errAlready');
+    case 'weak_password': return t('auth.errWeak');
+    case 'profile_missing':
+    case 'profile_not_saved': return t('auth.errProfile');
+    case 'confirmation_required': return t('auth.errConfirm');
+    case 'account_suspended': return t('auth.errSuspended');
+    default: return t('auth.errGeneric');
+  }
+}
+
+function errorBox(message) {
+  return el('div', { class: 'alert alert--err', role: 'alert' },
+    el('span', { html: icon('warning') }),
+    el('p', { style: { margin: 0 }, text: message })
+  );
+}
+
 /* ------------------------------- Shared shell ----------------------------- */
 function authAside() {
   return el('aside', { class: 'auth-aside' },
@@ -6693,17 +7439,17 @@ async function renderLogin() {
       return;
     }
     submitBtn.disabled = true;
+    feedback.replaceChildren();
     try {
-      await auth.signIn(result.values);
-      toast(t('toast.saved'), 'ok');
+      const user = await auth.signIn(result.values);
+      toast(t('auth.okSignedIn'), 'ok');
+      window.location.hash = user && user.role === 'student' ? '#/home' : '#/dashboard';
     } catch (error) {
-      feedback.replaceChildren(el('div', { class: 'alert alert--warn' },
-        el('span', { html: icon('warning') }),
-        el('div', {},
-          el('strong', { text: t('stub.title') }),
-          el('p', { text: t('auth.previewNote') })
-        )
-      ));
+      feedback.replaceChildren(errorBox(authMessage(error && error.code)));
+      if (error && (error.code === 'schema_missing' || error.code === 'not_configured')) {
+        feedback.appendChild(el('div', { class: 'auth-note' },
+          el('p', { class: 'small muted', text: t('auth.previewNote') })));
+      }
     } finally {
       submitBtn.disabled = false;
     }
@@ -6862,24 +7608,21 @@ async function renderRegister() {
     }
 
     submitBtn.disabled = true;
+    feedback.replaceChildren();
     try {
       await auth.signUp({
         type: accountType,
         name: result.values.name,
         phone: result.values.phone,
+        password: result.values.password,
         studyStage: result.values.studyStage,
         grade: result.values.grade,
         serviceStage: result.values.serviceStage
       });
+      toast(t('auth.okRegistered'), 'ok');
+      window.location.hash = '#/home';
     } catch (error) {
-      feedback.replaceChildren(el('div', { class: 'alert alert--warn' },
-        el('span', { html: icon('warning') }),
-        el('div', {},
-          el('strong', { text: t('stub.title') }),
-          el('p', { text: t('stub.body') })
-        )
-      ));
-      toast(t('errors.stubAction'), 'info');
+      feedback.replaceChildren(errorBox(authMessage(error && error.code)));
     } finally {
       submitBtn.disabled = false;
     }
@@ -6926,19 +7669,8 @@ async function renderRecover() {
     const result = validateForm(form, { phone: [v.phone] });
     if (!result.valid) { if (result.firstInvalid) result.firstInvalid.focus(); return; }
     submitBtn.disabled = true;
-    try {
-      await auth.requestRecovery(result.values);
-    } catch (error) {
-      feedback.replaceChildren(el('div', { class: 'alert alert--warn' },
-        el('span', { html: icon('warning') }),
-        el('div', {},
-          el('strong', { text: t('stub.title') }),
-          el('p', { text: t('stub.body') })
-        )
-      ));
-    } finally {
-      submitBtn.disabled = false;
-    }
+    feedback.replaceChildren(errorBox(t('auth.recoverHint')));
+    submitBtn.disabled = false;
   });
 
   return el('div', { class: 'page' },
