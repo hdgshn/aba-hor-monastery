@@ -6442,7 +6442,7 @@ async function renderStages() {
       lead: t('stages.lead'),
       actions: can(currentUser, PERMISSION.add) ? [addBtn] : []
     }),
-    stubNote(),
+    (result.connected ? null : stubNote()),
     table,
     el('div', { class: 'grid grid--3' },
       ...STAGE_KEYS.map((key) => card({
@@ -6525,7 +6525,7 @@ async function renderServants() {
       lead: t('servants.lead'),
       actions: can(currentUser, PERMISSION.add) ? [addBtn] : []
     }),
-    stubNote(),
+    (result.connected ? null : stubNote()),
     table
   );
 }
@@ -6617,7 +6617,7 @@ async function renderStudents() {
       lead: t('students.lead'),
       actions: can(currentUser, PERMISSION.add) ? [moveBtn, addBtn] : []
     }),
-    stubNote(),
+    (result.connected ? null : stubNote()),
     table
   );
 }
@@ -6671,7 +6671,7 @@ async function renderParents() {
       el('span', { html: icon('shield') }),
       el('p', { text: t('parents.visibilityNote') })
     ),
-    stubNote(),
+    (result.connected ? null : stubNote()),
     table
   );
 }
