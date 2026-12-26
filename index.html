@@ -437,7 +437,12 @@ html[data-lang="ar"] .page-head__eyebrow { text-transform: none; letter-spacing:
     box-shadow: var(--shadow-lg); visibility: hidden; grid-area: auto;
   }
   html[dir="rtl"] .sidebar { transform: translateX(102%); }
-  .sidebar.is-open { transform: translateX(0); visibility: visible; }
+  /* The RTL rule above is more specific than `.sidebar.is-open`, so the open
+     state needs the RTL selector too - otherwise the drawer never slides in
+     for Arabic, which is the default language on a phone. */
+  .sidebar.is-open,
+  html[dir="rtl"] .sidebar.is-open { transform: translateX(0); visibility: visible; }
+  body.nav-open { overflow: hidden; }
   .brand__tag { display: none; }
 }
 
@@ -452,8 +457,10 @@ html[data-lang="ar"] .page-head__eyebrow { text-transform: none; letter-spacing:
 
 @media (max-width: 420px) {
   .brand__logo { width: 34px; height: 34px; }
-  .brand__name { font-size: .82rem; }
-  #quickSearchBtn { display: none; }
+  /* The brand name gives way to the controls: a phone must still be able to
+     reach search, the language, the theme, notifications and the profile menu. */
+  .brand__name { display: none; }
+  #langToggle { padding-inline: 8px; }
 }
 
 /* Print: reports and pages must print cleanly */
@@ -1429,19 +1436,39 @@ function openQuickSearch() {
 }
 
 /* ------------------------------- Shell wiring ----------------------------- */
-function closeSidebar() {
+function closeSidebar(returnFocus) {
+  if (!dom.sidebar.classList.contains('is-open')) {
+    dom.scrim.hidden = true;
+    return;
+  }
   dom.sidebar.classList.remove('is-open');
   dom.scrim.hidden = true;
+  document.body.classList.remove('nav-open');
   dom.menuToggle.setAttribute('aria-expanded', 'false');
+  if (returnFocus) dom.menuToggle.focus();
+}
+
+function openSidebar() {
+  dom.sidebar.classList.add('is-open');
+  dom.scrim.hidden = false;
+  document.body.classList.add('nav-open');
+  dom.menuToggle.setAttribute('aria-expanded', 'true');
+  const first = dom.sidebar.querySelector('a, button');
+  if (first) first.focus({ preventScroll: true });
 }
 
 function wireShell() {
   dom.menuToggle.addEventListener('click', () => {
-    const open = dom.sidebar.classList.toggle('is-open');
-    dom.scrim.hidden = !open;
-    dom.menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (dom.sidebar.classList.contains('is-open')) closeSidebar(true);
+    else openSidebar();
   });
-  dom.scrim.addEventListener('click', closeSidebar);
+  dom.scrim.addEventListener('click', () => closeSidebar(true));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeSidebar(true);
+  });
+  dom.sidebar.addEventListener('click', (event) => {
+    if (event.target.closest('a')) closeSidebar(false);
+  });
 
   dom.langToggle.addEventListener('click', () => {
     store.toggleLang();
@@ -3280,6 +3307,19 @@ const __default__ = {
   'db.bannerLive': 'Connected to the database.',
 
   'db.bannerGrants': 'The tables exist but the application role has no read/write privileges. Run the GRANT statements at the end of supabase/schema.sql, then reload the page.',
+
+  'dashboard.leadPersonal': 'Your own page: your account, your notifications, today\'s verse and the coming occasions.',
+  'dashboard.myAccount': 'My account',
+  'dashboard.myNotifications': 'My notifications',
+  'dashboard.noNotifications': 'No notifications',
+  'dashboard.noNotificationsHint': 'Service and occasion notices for you will appear here.',
+  'notifications.read': 'Read',
+  'notifications.unread': 'New',
+  'verse.empty': 'No verse published today',
+  'occasions.empty': 'No upcoming occasions',
+  'denied.title': 'This page is not part of your account\'s permissions.',
+  'denied.lead': 'Your account is signed in as "{role}". You can go back to your own page or to the public site.',
+  'denied.myPage': 'My page',
 };
 
 __exports.default = __default__;
@@ -4137,6 +4177,19 @@ const __default__ = {
   'db.bannerLive': 'متصل بقاعدة البيانات.',
 
   'db.bannerGrants': 'الجداول موجودة لكن صلاحيات القراءة والكتابة غير ممنوحة لدور التطبيق. نفّذ أوامر GRANT من قسم الصلاحيات في ملف قاعدة البيانات ثم أعد تحميل الصفحة.',
+
+  'dashboard.leadPersonal': 'صفحتك الخاصة: حسابك، إشعاراتك، آية اليوم، والمناسبات القادمة.',
+  'dashboard.myAccount': 'حسابي',
+  'dashboard.myNotifications': 'إشعاراتي',
+  'dashboard.noNotifications': 'لا توجد إشعارات',
+  'dashboard.noNotificationsHint': 'ستظهر هنا إشعارات الخدمة والمناسبات الخاصة بك.',
+  'notifications.read': 'مقروء',
+  'notifications.unread': 'جديد',
+  'verse.empty': 'لا توجد آية منشورة اليوم',
+  'occasions.empty': 'لا توجد مناسبات قادمة',
+  'denied.title': 'هذه الصفحة ليست من صلاحيات حسابك.',
+  'denied.lead': 'حسابك مسجَّل بدور «{role}». يمكنك العودة إلى صفحتك أو إلى الموقع العام.',
+  'denied.myPage': 'صفحتي',
 };
 
 __exports.default = __default__;
@@ -4187,10 +4240,10 @@ function accessDeniedView() {
     card({
       body: el('div', { class: 'stack', style: { alignItems: 'center', textAlign: 'center' } },
         el('div', { class: 'empty__ico', html: icon('lock') }),
-        el('h1', { style: { margin: 0 }, text: user ? t('auth.alreadySignedIn') : t('auth.needLogin') }),
-        el('p', { class: 'muted', text: t('preview.desc') }),
+        el('h1', { style: { margin: 0 }, text: user ? t('denied.title') : t('auth.needLogin') }),
+        el('p', { class: 'muted', text: user ? t('denied.lead', { role: t(`role.${user.role}`) }) : t('preview.desc') }),
         el('div', { class: 'row', style: { justifyContent: 'center' } },
-          user ? el('a', { class: 'btn btn--primary', href: '#/dashboard', text: t('page.dashboard.nav') })
+          user ? el('a', { class: 'btn btn--primary', href: '#/dashboard', text: t('denied.myPage') })
             : el('a', { class: 'btn btn--primary', href: '#/login', text: t('nav.login') }),
           el('a', { class: 'btn btn--ghost', href: '#/home', text: t('page.home.nav') })
         )
@@ -4761,7 +4814,7 @@ const PAGE_ACCESS = {
   competitions: ['owner', 'priest', 'global_supervisor', 'stage_supervisor', 'servant', 'parent', 'student'],
   ai: ['owner', 'priest', 'global_supervisor', 'stage_supervisor', 'servant'],
 
-  dashboard: ['owner', 'priest', 'global_supervisor', 'stage_supervisor'],
+  dashboard: ['owner', 'priest', 'global_supervisor', 'stage_supervisor', 'servant', 'parent', 'student'],
   reports: STAFF_ROLES,
   stages: STAFF_ROLES,
   servants: STAFF_ROLES,
@@ -5372,7 +5425,10 @@ async function probe(force = false) {
     return probeResult.state;
   }
   try {
-    await rest.select('profiles', { select: 'id', limit: 1 });
+    /* Probe a table the public role is allowed to read. Probing `profiles`
+       would answer 42501 for a signed-out visitor by design, which is not a
+       broken database. */
+    await rest.select('occasions', { select: 'id', limit: 1 });
     probeResult = { state: DB_STATE.ready, at: Date.now() };
   } catch (error) {
     let state = DB_STATE.offline;
@@ -6869,8 +6925,88 @@ function currentUser() {
 }
 
 /* -------------------------------- Dashboard ------------------------------- */
+/* A student, a parent and a servant are not staff: they get their own page with
+   what concerns them - their account, their notifications, the verse and the
+   coming occasions - instead of a dashboard of figures they may not read. */
+async function renderPersonalDashboard(user) {
+  const [notifResult, verseResult, occasionResult] = await Promise.all([
+    data.notifications(), data.verseToday(), data.occasions()
+  ]);
+  const notifications = notifResult.rows || [];
+  const unread = notifications.filter((n) => !n.read).length;
+  const verse = (verseResult.rows || [])[0] || null;
+  const occasions = (occasionResult.rows || []).slice(0, 4);
+
+  const stageLine = user.studyStage || user.grade || user.serviceStage || '';
+
+  return el('div', { class: 'page stack' },
+    el('div', { class: 'dash-hero' },
+      el('div', {},
+        el('h1', { text: t('dashboard.greeting', { name: user.name }) }),
+        el('p', { text: t('dashboard.leadPersonal') })
+      ),
+      el('div', { class: 'dash-hero__date' },
+        el('div', { text: date(new Date(), 'long') })
+      )
+    ),
+    el('div', { class: 'dash-cols' },
+      el('div', { class: 'stack' },
+        card({
+          title: t('dashboard.myAccount'),
+          body: el('div', { class: 'list-rows' },
+            el('div', { class: 'list-row' },
+              el('div', { class: 'list-row__main' },
+                el('div', { class: 'list-row__title', text: user.name }),
+                el('div', { class: 'list-row__meta', text: [t(`role.${user.role}`), stageLine].filter(Boolean).join(' · ') })
+              ),
+              badge(t(`role.${user.role}`), 'ok')
+            ),
+            el('a', { class: 'btn btn--ghost btn--block', href: '#/profile' }, el('span', { html: icon('user') }), t('page.profile.nav'))
+          )
+        }),
+        card({
+          title: t('dashboard.myNotifications'),
+          body: notifications.length
+            ? el('div', { class: 'list-rows' }, ...notifications.slice(0, 5).map((n) => el('div', { class: 'list-row' },
+              el('div', { class: 'list-row__main' },
+                el('div', { class: 'list-row__title', text: n.title }),
+                el('div', { class: 'list-row__meta', text: n.createdAt ? date(n.createdAt) : '' })
+              ),
+              badge(n.read ? t('notifications.read') : t('notifications.unread'), n.read ? '' : 'warn')
+            )))
+            : emptyState({ iconName: 'bell', title: t('dashboard.noNotifications'), text: notifResult.connected ? t('dashboard.noNotificationsHint') : t('dashboard.emptyStatsHint'), compact: true })
+        })
+      ),
+      el('div', { class: 'stack' },
+        card({
+          title: t('page.verse.nav'),
+          body: verse
+            ? el('div', { class: 'stack' },
+              el('p', { style: { margin: 0, fontWeight: '600' }, text: verse.text || verse.body || '' }),
+              el('p', { class: 'small muted', style: { margin: 0 }, text: verse.reference || verse.source || '' }))
+            : emptyState({ iconName: 'book', title: t('verse.empty'), compact: true })
+        }),
+        card({
+          title: t('page.occasions.nav'),
+          body: occasions.length
+            ? el('div', { class: 'list-rows' }, ...occasions.map((o) => el('div', { class: 'list-row' },
+              el('div', { class: 'list-row__main' },
+                el('div', { class: 'list-row__title', text: o.title || o.name || '' }),
+                el('div', { class: 'list-row__meta', text: o.date ? date(o.date) : '' })
+              )
+            )))
+            : emptyState({ iconName: 'calendar', title: t('occasions.empty'), compact: true })
+        })
+      )
+    )
+  );
+}
+
 async function renderDashboard() {
   const user = currentUser();
+  if (user && [ROLE.student, ROLE.parent, ROLE.servant].includes(user.role)) {
+    return renderPersonalDashboard(user);
+  }
   const isPriestLike = user && [ROLE.owner, ROLE.priest].includes(user.role);
   const result = await data.dashboardStats();
   const stats = result.stats || {};
